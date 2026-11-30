@@ -276,7 +276,7 @@
       <div class="temp-control"><div class="temp-input-wrap"><input id="temperature" type="number" inputmode="numeric" min="-35" max="8" step="1" value="0" aria-label="Температура воздуха в градусах Цельсия"><span class="unit">°C</span></div><div class="slider-wrap"><input id="tempSlider" type="range" min="-35" max="8" step="1" value="0" aria-label="Выбрать температуру"><div class="slider-labels"><span>−35°</span><span>+8°</span></div></div></div>
       <div class="divider"></div>
       <label class="input-label" for="makeup">Расход подпитки за сутки</label><div class="hint">Введите объём воды, который поступил в систему за сутки.</div>
-      <div class="number-wrap"><input id="makeup" type="number" inputmode="decimal" min="0" step="any" placeholder="Например, 1,5" aria-label="Расход подпитки в кубических метрах"><span>м³</span></div>
+      <div class="number-wrap"><input id="makeup" type="number" inputmode="decimal" min="0" step="any" value="0" placeholder="Например, 1,5" aria-label="Расход подпитки в кубических метрах"><span>м³</span></div>
       <div class="error" id="error" role="alert"></div>
       <div class="actions"><button class="btn btn-primary" type="submit">Рассчитать <span aria-hidden="true">→</span></button><button class="btn btn-secondary" type="button" id="resetBtn">Сбросить</button></div>
     </form>
@@ -404,10 +404,14 @@ const $ = id => document.getElementById(id), temp = $('temperature'), slider = $
 function format(n,d=2){return Number(n).toLocaleString('ru-RU',{minimumFractionDigits:d,maximumFractionDigits:d})}
 function hideError(){error.style.display='none';error.textContent=''}
 function setTemp(value){temp.value=value;slider.value=value}
+let preserveDefaultZerosOnFocus = false;
+function clearDefaultZeroOnFocus(input){input.addEventListener('focus',()=>{if(!preserveDefaultZerosOnFocus&&input.value==='0')input.value=''});}
+clearDefaultZeroOnFocus(temp);
+clearDefaultZeroOnFocus(makeup);
 temp.addEventListener('input',()=>{if(temp.value!==''&&Number(temp.value)>=-35&&Number(temp.value)<=8)slider.value=temp.value});
 slider.addEventListener('input',()=>setTemp(slider.value));
 $('calcForm').addEventListener('submit',e=>{e.preventDefault();hideError();const t=Number(temp.value), raw=makeup.value.trim().replace(',','.');const m=Number(raw);if(temp.value.trim()===''||!Number.isInteger(t)||t < -35||t>8){error.textContent='Введите целую температуру от −35 до +8 °C.';error.style.display='block';temp.focus();return}if(raw===''||!Number.isFinite(m)||m<0){error.textContent='Введите расход подпитки числом, не меньше нуля.';error.style.display='block';makeup.focus();return}const data=COAL_DATA_BY_TEMP[t], per=COAL_PER_M3_BY_TEMP[t], water=per*m, total=data['Расход']+water/1000;$('tempBadge').textContent=(t>0?'+':'')+t+' °C';$('total').textContent=format(total,3);$('supply').textContent=format(data['Подача'],1);$('return').textContent=format(data['Обратка'],1);$('base').textContent=format(data['Расход'],3);$('waterCoal').textContent=format(water,2);$('formula').textContent=`Подпитка: ${format(per,0)} кг угля на 1 м³ × ${format(m,3)} м³ = ${format(water,2)} кг. Итого: ${format(data['Расход'],3)} + ${format(water/1000,3)} т.`;result.style.display='block';result.scrollIntoView({behavior:'smooth',block:'nearest'})});
-$('resetBtn').addEventListener('click',()=>{setTemp(0);makeup.value='';hideError();result.style.display='none';temp.focus()});
+$('resetBtn').addEventListener('click',()=>{setTemp(0);makeup.value='0';hideError();result.style.display='none';preserveDefaultZerosOnFocus=true;temp.focus();preserveDefaultZerosOnFocus=false});
 let installPrompt;const installBtn=$('installBtn');window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;installBtn.style.display='block'});installBtn.addEventListener('click',async()=>{if(!installPrompt){showToast('В браузере выберите меню ⋮ → «Установить приложение» или «Добавить на главный экран».');return}installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;installBtn.style.display='none'});window.addEventListener('appinstalled',()=>{installBtn.style.display='none';showToast('Приложение установлено на телефон.')});function showToast(text){const t=$('toast');t.textContent=text;t.style.display='block';setTimeout(()=>t.style.display='none',3800)}
 if('serviceWorker' in navigator&&location.protocol!=='file:')window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script>
