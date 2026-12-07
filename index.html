@@ -214,18 +214,29 @@
       content: "";
       pointer-events: none;
     }
-    .result-top { position: relative; z-index: 1; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 18px; }
+    .result-top { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 18px; }
     .result-title, .total-label { color: #bdc9c0; font-size: 12px; }
     .result-title { font-weight: 650; }
+    .result-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 7px; margin-left: auto; max-width: 100%; }
     .temperature-badge {
-      padding: 6px 10px;
+      padding: 7px 13px;
       border: 1px solid #ffffff24;
       border-radius: 99px;
+      background: rgb(239 184 79 / 9%);
       color: #f4c66e;
-      font-size: 12px;
+      font-size: 19px;
       font-weight: 750;
+      letter-spacing: -.02em;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .makeup-badge {
+      color: #bdc9c0;
+      font-size: 11px;
+      font-weight: 600;
       white-space: nowrap;
     }
+    .makeup-badge span { color: var(--ink); font-weight: 750; font-variant-numeric: tabular-nums; }
     .total-label { margin-bottom: 4px; }
     .total { font-size: 36px; font-weight: 800; line-height: 1.1; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
     .total small { color: #c5cec8; font-size: 14px; font-weight: 600; letter-spacing: 0; }
@@ -281,7 +292,7 @@
       <div class="actions"><button class="btn btn-primary" type="submit">Рассчитать <span aria-hidden="true">→</span></button><button class="btn btn-secondary" type="button" id="resetBtn">Сбросить</button></div>
     </form>
     <section class="result" id="result" aria-live="polite">
-      <div class="result-top"><div class="result-title">РЕЗУЛЬТАТ РАСЧЁТА</div><div class="temperature-badge" id="tempBadge">0 °C</div></div>
+      <div class="result-top"><div class="result-title">РЕЗУЛЬТАТ РАСЧЁТА</div><div class="result-meta"><div class="temperature-badge" id="tempBadge">0 °C</div><div class="makeup-badge">Подпитка за сутки: <span id="makeupBadge">0</span> м³</div></div></div>
       <div class="total-label">Общий расход угля</div><div class="total"><span id="total">0,000</span> <small>т/сутки</small></div>
       <div class="result-grid">
         <div class="metric"><div class="metric-label">Подача</div><div class="metric-value"><span id="supply">—</span><small> °C</small></div></div>
@@ -410,7 +421,7 @@ clearDefaultZeroOnFocus(temp);
 clearDefaultZeroOnFocus(makeup);
 temp.addEventListener('input',()=>{if(temp.value!==''&&Number(temp.value)>=-35&&Number(temp.value)<=8)slider.value=temp.value});
 slider.addEventListener('input',()=>setTemp(slider.value));
-$('calcForm').addEventListener('submit',e=>{e.preventDefault();hideError();const t=Number(temp.value), raw=makeup.value.trim().replace(',','.');const m=Number(raw);if(temp.value.trim()===''||!Number.isInteger(t)||t < -35||t>8){error.textContent='Введите целую температуру от −35 до +8 °C.';error.style.display='block';temp.focus();return}if(raw===''||!Number.isFinite(m)||m<0){error.textContent='Введите расход подпитки числом, не меньше нуля.';error.style.display='block';makeup.focus();return}const data=COAL_DATA_BY_TEMP[t], per=COAL_PER_M3_BY_TEMP[t], water=per*m, total=data['Расход']+water/1000;$('tempBadge').textContent=(t>0?'+':'')+t+' °C';$('total').textContent=format(total,3);$('supply').textContent=format(data['Подача'],1);$('return').textContent=format(data['Обратка'],1);$('base').textContent=format(data['Расход'],3);$('waterCoal').textContent=format(water,2);$('formula').textContent=`Подпитка: ${format(per,0)} кг угля на 1 м³ × ${format(m,3)} м³ = ${format(water,2)} кг. Итого: ${format(data['Расход'],3)} + ${format(water/1000,3)} т.`;result.style.display='block';result.scrollIntoView({behavior:'smooth',block:'nearest'})});
+$('calcForm').addEventListener('submit',e=>{e.preventDefault();hideError();const t=Number(temp.value), raw=makeup.value.trim().replace(',','.');const m=Number(raw);if(temp.value.trim()===''||!Number.isInteger(t)||t < -35||t>8){error.textContent='Введите целую температуру от −35 до +8 °C.';error.style.display='block';temp.focus();return}if(raw===''||!Number.isFinite(m)||m<0){error.textContent='Введите расход подпитки числом, не меньше нуля.';error.style.display='block';makeup.focus();return}const data=COAL_DATA_BY_TEMP[t], per=COAL_PER_M3_BY_TEMP[t], water=per*m, total=data['Расход']+water/1000;$('tempBadge').textContent=(t>0?'+':'')+t+' °C';$('makeupBadge').textContent=m.toLocaleString('ru-RU',{maximumFractionDigits:3});$('total').textContent=format(total,3);$('supply').textContent=format(data['Подача'],1);$('return').textContent=format(data['Обратка'],1);$('base').textContent=format(data['Расход'],3);$('waterCoal').textContent=format(water,2);$('formula').textContent=`Подпитка: ${format(per,0)} кг угля на 1 м³ × ${format(m,3)} м³ = ${format(water,2)} кг. Итого: ${format(data['Расход'],3)} + ${format(water/1000,3)} т.`;result.style.display='block';result.scrollIntoView({behavior:'smooth',block:'nearest'})});
 $('resetBtn').addEventListener('click',()=>{setTemp(0);makeup.value='0';hideError();result.style.display='none';preserveDefaultZerosOnFocus=true;temp.focus();preserveDefaultZerosOnFocus=false});
 let installPrompt;const installBtn=$('installBtn');window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;installBtn.style.display='block'});installBtn.addEventListener('click',async()=>{if(!installPrompt){showToast('В браузере выберите меню ⋮ → «Установить приложение» или «Добавить на главный экран».');return}installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;installBtn.style.display='none'});window.addEventListener('appinstalled',()=>{installBtn.style.display='none';showToast('Приложение установлено на телефон.')});function showToast(text){const t=$('toast');t.textContent=text;t.style.display='block';setTimeout(()=>t.style.display='none',3800)}
 if('serviceWorker' in navigator&&location.protocol!=='file:')window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
